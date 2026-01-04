@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<style>
+
+body{
+    background:#f8fafc;
+}
+
+.login-container{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:15px;
+}
+
+.login-card{
+    width:100%;
+    max-width:960px;
+    background:#ffffff;
+    border-radius:24px;
+    overflow:hidden;
+    box-shadow:0 30px 60px rgba(0,0,0,0.08);
+    display:flex;
+    flex-wrap:wrap;
+}
+
+.login-image{
+    flex:1 1 50%;
+    background:
+        url("{{ url_for('static', filename='images/edu2.jpg') }}")
+        center center / cover no-repeat;
+    min-height:520px;
+}
+
+.login-form{
+    flex:1 1 50%;
+    padding:50px 45px;
+}
+
+.login-title{
+    font-size:30px;
+    font-weight:700;
+    color:#1e293b;
+}
+
+.login-subtitle{
+    font-size:15px;
+    color:#64748b;
+    margin-bottom:30px;
+}
+
+.form-control{
+    height:48px;
+    font-size:15px;
+    border-radius:10px;
+}
+
+.btn-login{
+    background:#28bebe;
+    border:none;
+    height:48px;
+    font-size:17px;
+    font-weight:600;
+    border-radius:12px;
+}
+
+.btn-login:hover{
+    background:#1fa3a3;
+}
+
+.register-link{
+    margin-top:16px;
+    font-size:15px;
+    text-align:center;
+}
+
+.register-link a{
+    color:#28bebe;
+    font-weight:600;
+    text-decoration:none;
+}
+
+.register-link a:hover{
+    text-decoration:underline;
+}
+
+
+   /* TABLET (≤ 992px) */
+
+@media(max-width:992px){
+    .login-image{
+        min-height:420px;
+    }
+    .login-form{
+        padding:40px 30px;
+    }
+}
+
+
+   /* MOBILE (≤ 768px) */
+
+@media(max-width:768px){
+    .login-card{
+        flex-direction:column;
+    }
+    .login-image{
+        width:100%;
+        min-height:240px;
+    }
+    .login-form{
+        width:100%;
+        padding:35px 25px;
+    }
+    .login-title{
+        font-size:26px;
+        text-align:center;
+    }
+    .login-subtitle{
+        text-align:center;
+    }
+}
+
+
+   /* SMALL MOBILE (≤ 480px) */
+
+@media(max-width:480px){
+    .login-form{
+        padding:30px 20px;
+    }
+}
+</style>
+
+<div class="login-container">
+    <div class="login-card">
+        <!-- LEFT IMAGE -->
+        <div class="login-image"></div>
+
+        <!-- RIGHT FORM -->
+        <div class="login-form">
+
+            <h3 class="login-title">Welcome Back</h3>
+            <p class="login-subtitle">
+                Login to continue to Virtual Classroom
+            </p>
+           <form method="post">
+
+                <div class="mb-3">
+                    <input type="email" name="email" class="form-control"
+                        placeholder="Email Address"
+                        value="{{ email }}">
+                    {% if errors.email %}
+                    <small class="text-danger">{{ errors.email }}</small>
+                    {% endif %}
+                </div>
+
+                <div class="mb-3">
+                    <input type="password" name="password"
+                        class="form-control"
+                        placeholder="Password">
+                    {% if errors.password %}
+                    <small class="text-danger">{{ errors.password }}</small>
+                    {% endif %}
+                </div>
+
+                {% if errors.general %}
+                    <small class="text-danger d-block mb-2">
+                    {{ errors.general }}
+                    </small>
+                {% endif %}
+
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-login text-white">
+                    Login
+                    </button>
+                </div>
+
+                </form>
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}

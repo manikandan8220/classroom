@@ -1,0 +1,304 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<!-- Google Font & Icons -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+<!-- Socket.IO (ONLY ONCE) -->
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+
+<style>
+body{
+    font-family:'Poppins',sans-serif;
+    background:#f1f5f9;
+}
+
+.classroom-wrapper{
+    display:grid;
+    grid-template-columns:3fr 1fr;
+    gap:20px;
+}
+
+/* VIDEO */
+.video-box{
+    background:#020617;
+    border-radius:24px;
+    padding:16px;
+    position:relative;
+}
+
+video{
+    width:100%;
+    height:520px;
+    border-radius:16px;
+    object-fit:cover;
+}
+
+/* USER NAME */
+.user-badge{
+    position:absolute;
+    top:15px;
+    left:15px;
+    background:rgba(0,0,0,.6);
+    color:#fff;
+    padding:6px 14px;
+    border-radius:20px;
+    font-size:14px;
+}
+
+/* PARTICIPANTS */
+.participants{
+    position:absolute;
+    top:15px;
+    right:15px;
+    background:#2563eb;
+    color:#fff;
+    padding:6px 14px;
+    border-radius:20px;
+    font-size:14px;
+}
+
+/* CONTROLS */
+.controls{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:16px;
+    margin-top:16px;
+    flex-wrap:wrap;
+}
+
+.control-btn{
+    width:58px;
+    height:58px;
+    border-radius:50%;
+    border:none;
+    font-size:26px;
+    color:#fff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+
+.btn-mic{ background:#22c55e; }
+.btn-cam{ background:#3b82f6; }
+.btn-screen{ background:#a855f7; }
+.btn-record{ background:#f59e0b; }
+.btn-leave{ background:#ef4444; }
+
+/* CHAT */
+.chat-box{
+    background:#ffffff;
+    border-radius:24px;
+    padding:16px;
+    box-shadow:0 15px 40px rgba(0,0,0,.1);
+    display:flex;
+    flex-direction:column;
+}
+
+.chat-messages{
+    flex:1;
+    overflow-y:auto;
+    font-size:14px;
+    margin-bottom:10px;
+}
+
+.chat-input{
+    display:flex;
+    gap:6px;
+}
+
+.chat-input input{
+    flex:1;
+    height:44px;
+    border-radius:12px;
+}
+
+.emoji-panel{
+    display:none;
+    background:#fff;
+    border-radius:16px;
+    padding:10px;
+    box-shadow:0 10px 25px rgba(0,0,0,.15);
+    margin-bottom:8px;
+}
+
+.emoji-panel span{
+    font-size:22px;
+    cursor:pointer;
+    margin:4px;
+}
+
+@media(max-width:992px){
+    .classroom-wrapper{
+        grid-template-columns:1fr;
+    }
+    video{ height:360px; }
+}
+</style>
+
+<!-- ROOM LINK -->
+<div class="alert alert-info d-flex justify-content-between align-items-center">
+    <span>
+        🔗 Room Link:
+        <a href="{{ request.url }}" class="room-link">
+            {{ request.url }}
+        </a>
+    </span>
+    <button class="btn btn-sm btn-dark" onclick="copyLink()">Copy</button>
+</div>
+<style>
+.room-link{
+    color:#0f172a;
+    font-weight:600;
+    text-decoration:none;
+}
+.room-link:hover{
+    text-decoration:underline;
+}
+</style>
+
+<h3 class="fw-bold mb-4">🎥 Live Classroom</h3>
+
+<div class="classroom-wrapper">
+
+    <!-- VIDEO AREA -->
+    <div class="video-box">
+        <div class="user-badge">👤 {{ session.get('username','Educator') }}</div>
+        <div class="participants">👥 <span id="count">1</span></div>
+
+        <video id="localVideo" autoplay muted playsinline></video>
+
+        <!-- CONTROLS -->
+        <div class="controls">
+            <span id="recordTimer" style="color:#fff;font-weight:600;">⏺ 00:00</span>
+
+            <button class="control-btn btn-mic" onclick="toggleMic()">
+                <span class="material-icons" id="micIcon">mic</span>
+            </button>
+
+            <button class="control-btn btn-cam" onclick="toggleCamera()">
+                <span class="material-icons" id="camIcon">videocam</span>
+            </button>
+
+            <button class="control-btn btn-screen" onclick="shareScreen()">
+                <span class="material-icons">screen_share</span>
+            </button>
+
+            <button class="control-btn btn-record" onclick="toggleRecording()">
+                <span class="material-icons" id="recordIcon">fiber_manual_record</span>
+            </button>
+
+            <button class="control-btn btn-leave" onclick="leaveClass()">
+                <span class="material-icons">call_end</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- CHAT -->
+    <div class="chat-box">
+        <h6 class="fw-semibold">💬 Live Chat</h6>
+
+        <div class="chat-messages" id="chatMessages">
+            <p class="text-muted">Class started...</p>
+        </div>
+
+        <div class="emoji-panel" id="emojiPanel">
+            😀 😁 😂 🤣 😊 😍 😎 😘 😜 🤔 😴 😡 👍 👏 🙌 🎉 ❤️ 🔥 🚀
+        </div>
+
+        <div class="chat-input">
+            <button class="btn btn-light" onclick="toggleEmoji()">😊</button>
+
+            <input type="file" id="fileInput" hidden onchange="shareFile()">
+            <button class="btn btn-light"
+                    onclick="document.getElementById('fileInput').click()">📎</button>
+
+            <input id="msg" class="form-control" placeholder="Type message">
+            <button class="btn btn-primary" onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+</div>
+
+<!-- SOCKET SCRIPT -->
+<script>
+const socket = io();
+const ROOM_ID = "{{ room_id }}";
+
+const localVideo = document.getElementById("localVideo");
+let localStream;
+let peer = new RTCPeerConnection({
+    iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+});
+
+/* 🔥 AUTO CAMERA START */
+navigator.mediaDevices.getUserMedia({ video:true, audio:true })
+.then(stream=>{
+    localStream = stream;
+    localVideo.srcObject = stream;
+    stream.getTracks().forEach(track=>peer.addTrack(track, stream));
+});
+
+/* JOIN ROOM AUTO */
+socket.emit("join_room", { room: ROOM_ID });
+
+peer.onicecandidate = e=>{
+    if(e.candidate){
+        socket.emit("signal", {
+            room: ROOM_ID,
+            candidate: e.candidate
+        });
+    }
+};
+
+peer.ontrack = e=>{
+    const remote = document.createElement("video");
+    remote.srcObject = e.streams[0];
+    remote.autoplay = true;
+    remote.playsInline = true;
+    remote.style.width = "200px";
+    document.querySelector(".video-box").appendChild(remote);
+};
+
+/* SIGNAL HANDLING */
+socket.on("signal", async data=>{
+    if(data.offer){
+        await peer.setRemoteDescription(new RTCSessionDescription(data.offer));
+        const answer = await peer.createAnswer();
+        await peer.setLocalDescription(answer);
+        socket.emit("signal", {
+            room: ROOM_ID,
+            answer: answer
+        });
+    }
+
+    if(data.answer){
+        await peer.setRemoteDescription(new RTCSessionDescription(data.answer));
+    }
+
+    if(data.candidate){
+        await peer.addIceCandidate(new RTCIceCandidate(data.candidate));
+    }
+});
+
+/* FIRST USER CREATE OFFER */
+socket.on("user_count", async count=>{
+    document.getElementById("count").innerText = count;
+    if(count === 2){
+        const offer = await peer.createOffer();
+        await peer.setLocalDescription(offer);
+        socket.emit("signal", {
+            room: ROOM_ID,
+            offer: offer
+        });
+    }
+});
+</script>
+
+
+<!-- CAMERA / MIC / RECORD JS -->
+<script src="{{ url_for('static', filename='js/classroom.js') }}"></script>
+
+{% endblock %}
